@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catatan Keuangan</title>
+<meta name="theme-color" content="#14263B">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Keuangan">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14263B;--muted:#5C6B7A;--bg:#EDF1F4;--panel:#fff;--line:#D5DDE4;--in:#1B7F66;--out:#C4452F}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,.big{font-family:'Bricolage Grotesque',Figtree,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:18px}
+h1{font-size:26px;margin:0;font-weight:800}
+.tools{display:flex;align-items:center;gap:8px}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.icon{border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 12px;cursor:pointer}
+.balance{background:var(--ink);color:#fff;border-radius:14px;padding:22px 24px;margin-bottom:14px}
+.balance small{opacity:.7}
+.big{font-size:40px;font-weight:800;line-height:1.1;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font-family:'Bricolage Grotesque';font-size:22px;margin-top:2px}
+.in{color:var(--in)}.out{color:var(--out)}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.big{font-size:32px}.stat b{font-size:18px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-weight:500;margin:10px 0 4px;color:var(--muted);font-size:13px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:10px;cursor:pointer;font-weight:600}
+.seg button.on.i{background:var(--in);color:#fff}.seg button.on.o{background:var(--out);color:#fff}
+.save{width:100%;margin-top:16px;padding:12px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;cursor:pointer}
+.save:disabled{opacity:.5;cursor:wait}
+.cat{margin:8px 0}.cat div{display:flex;justify-content:space-between;font-size:14px}
+.bar{height:6px;background:var(--bg);border-radius:3px;margin-top:3px}.bar i{display:block;height:100%;background:var(--out);border-radius:3px}
+.tx{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.tx:first-of-type{border-top:0}
+.tx .m{color:var(--muted);font-size:13px}
+.amt{font-weight:600;white-space:nowrap}
+.del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:20px;padding:4px 10px;border-radius:6px}
+.del:hover{background:var(--bg);color:var(--out)}
+.empty{color:var(--muted);padding:16px 0}
+#msg,#cmsg{margin-top:10px;font-size:14px;color:var(--out);min-height:20px}
+#status{font-size:13px;color:var(--muted)}
+.stack>*+*{margin-top:16px}
+dialog{border:0;border-radius:14px;padding:22px;width:min(440px,92vw)}
+dialog::backdrop{background:rgba(20,38,59,.55)}
+.row{display:flex;gap:8px;margin-top:16px}
+.row button{flex:1;padding:11px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600}
+.row .pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+p.hint{color:var(--muted);font-size:13px;margin:0 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Catatan Keuangan</h1>
+    <div class="tools">
+      <input type="month" id="bulan" aria-label="Bulan" style="width:auto">
+      <button class="icon" id="gear" aria-label="Pengaturan" title="Pengaturan">⚙</button>
+    </div>
+  </header>
+  <div id="status" role="status"></div>
+
+  <div class="balance"><small>Saldo keseluruhan</small><div class="big" id="saldo">Rp 0</div></div>
+  <div class="two">
+    <div class="stat">Pemasukan bulan ini<b class="in" id="in">Rp 0</b></div>
+    <div class="stat">Pengeluaran bulan ini<b class="out" id="out">Rp 0</b></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Catat transaksi</h2>
+      <div class="seg" id="seg">
+        <button type="button" class="o on" data-j="Pengeluaran">Pengeluaran</button>
+        <button type="button" class="i" data-j="Pemasukan">Pemasukan</button>
+      </div>
+      <label for="tgl">Tanggal</label><input type="date" id="tgl">
+      <label for="kat">Kategori</label>
+      <input id="kat" list="kats" placeholder="Misal: Makan, Transport, Gaji">
+      <datalist id="kats"></datalist>
+      <label for="jml">Jumlah (Rp)</label><input id="jml" type="number" inputmode="numeric" min="1" placeholder="25000">
+      <label for="cat">Catatan (opsional)</label><input id="cat" placeholder="Makan siang di kantin">
+      <button class="save" id="save">Simpan ke spreadsheet</button>
+      <div id="msg" role="status"></div>
+    </div>
+    <div class="stack">
+      <div class="panel"><h2>Pengeluaran per kategori</h2><div id="cats"></div></div>
+      <div class="panel"><h2>Transaksi bulan ini</h2><div id="list"></div></div>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <h2>Hubungkan ke spreadsheet</h2>
+  <p class="hint">Data ini disimpan hanya di browser HP ini.</p>
+  <label for="url">URL web app Apps Script (berakhiran /exec)</label>
+  <input id="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+  <label for="tok">Token</label>
+  <input id="tok" type="password" autocomplete="off">
+  <div id="cmsg" role="status"></div>
+  <div class="row"><button id="cancel">Batal</button><button class="pri" id="connect">Simpan &amp; sambungkan</button></div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+};
+
+let data = [], jenis = 'Pengeluaran';
+try { data = JSON.parse(store.get('cache') || '[]'); } catch(e){ data = []; }
+
+async function api(action, extra) {
+  const url = store.get('url'), token = store.get('token');
+  if (!url || !token) throw new Error('Belum tersambung. Buka pengaturan (⚙).');
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ token, action }, extra))
+  });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error);
+  return j.data;
+}
+function setData(d){ data = d; store.set('cache', JSON.stringify(d)); render(); }
+
+$('tgl').value = today();
+$('bulan').value = today().slice(0,7);
+$('bulan').onchange = render;
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
+  jenis = b.dataset.j;
+  document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+});
+
+function render() {
+  const bln = $('bulan').value;
+  const saldo = data.reduce((s,t) => s + (t.jenis === 'Pemasukan' ? t.jumlah : -t.jumlah), 0);
+  const bulan = data.filter(t => t.tanggal.startsWith(bln)).sort((a,b) => b.tanggal.localeCompare(a.tanggal));
+  const tin = bulan.filter(t => t.jenis === 'Pemasukan').reduce((s,t) => s + t.jumlah, 0);
+  const tout = bulan.filter(t => t.jenis === 'Pengeluaran').reduce((s,t) => s + t.jumlah, 0);
+  $('saldo').textContent = (saldo < 0 ? '-' : '') + rp(Math.abs(saldo));
+  $('in').textContent = rp(tin); $('out').textContent = rp(tout);
+
+  const per = {};
+  bulan.filter(t => t.jenis === 'Pengeluaran').forEach(t => per[t.kategori] = (per[t.kategori] || 0) + t.jumlah);
+  const rows = Object.entries(per).sort((a,b) => b[1] - a[1]);
+  $('cats').innerHTML = rows.length ? rows.map(([k,v]) =>
+    `<div class="cat"><div><span>${esc(k)}</span><span>${rp(v)}</span></div><div class="bar"><i style="width:${v/tout*100}%"></i></div></div>`).join('')
+    : '<div class="empty">Belum ada pengeluaran bulan ini.</div>';
+
+  $('list').innerHTML = bulan.length ? bulan.map(t =>
+    `<div class="tx"><div><div>${esc(t.kategori)}${t.catatan ? ' · ' + esc(t.catatan) : ''}</div><div class="m">${esc(t.tanggal)}</div></div>
+     <div class="amt ${t.jenis === 'Pemasukan' ? 'in' : 'out'}">${t.jenis === 'Pemasukan' ? '+' : '-'}${rp(t.jumlah)}</div>
+     <button class="del" aria-label="Hapus transaksi" data-id="${esc(t.id)}">×</button></div>`).join('')
+    : '<div class="empty">Belum ada transaksi. Catat yang pertama di formulir.</div>';
+
+  $('kats').innerHTML = [...new Set(data.map(t => t.kategori))].map(k => `<option value="${esc(k)}">`).join('');
+  document.querySelectorAll('.del').forEach(b => b.onclick = async () => {
+    if (!confirm('Hapus transaksi ini dari spreadsheet?')) return;
+    try { setData(await api('delete', { id: b.dataset.id })); } catch(e){ $('msg').textContent = e.message; }
+  });
+}
+
+$('save').onclick = async () => {
+  const tx = { tanggal: $('tgl').value, jenis, kategori: $('kat').value, jumlah: $('jml').value, catatan: $('cat').value };
+  $('msg').textContent = ''; $('save').disabled = true;
+  try {
+    setData(await api('add', { tx }));
+    $('jml').value = ''; $('cat').value = ''; $('bulan').value = tx.tanggal.slice(0,7); render();
+  } catch(e){ $('msg').textContent = e.message; }
+  $('save').disabled = false;
+};
+
+async function refresh() {
+  if (!store.get('url')) return;
+  $('status').textContent = 'Memuat data…';
+  try { setData(await api('list')); $('status').textContent = ''; }
+  catch(e){ $('status').textContent = 'Tidak bisa memuat dari spreadsheet (' + e.message + '). Menampilkan data tersimpan terakhir.'; }
+}
+
+// Pengaturan
+$('gear').onclick = () => { $('url').value = store.get('url') || ''; $('tok').value = store.get('token') || ''; $('cmsg').textContent=''; $('dlg').showModal(); };
+$('cancel').onclick = () => $('dlg').close();
+$('connect').onclick = async () => {
+  const oldU = store.get('url'), oldT = store.get('token');
+  store.set('url', $('url').value.trim()); store.set('token', $('tok').value.trim());
+  $('cmsg').textContent = 'Menguji koneksi…';
+  try { setData(await api('list')); $('status').textContent=''; $('dlg').close(); }
+  catch(e){ store.set('url', oldU || ''); store.set('token', oldT || ''); $('cmsg').textContent = e.message; }
+};
+
+render();
+if (!store.get('url')) $('gear').click(); else refresh();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
